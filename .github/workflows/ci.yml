@@ -9,7 +9,12 @@ jobs:
   main:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-latest
-    container: ghcr.io/mopidy/ci:latest
+    container:
+      image: ghcr.io/mopidy/ci:latest
+      env:
+        # The image no longer sets this; without it setup-python uses the
+        # runner's host tool cache, whose pip scripts don't work in the container.
+        AGENT_TOOLSDIRECTORY: /opt/hostedtoolcache
     strategy:
       fail-fast: false
       matrix:
