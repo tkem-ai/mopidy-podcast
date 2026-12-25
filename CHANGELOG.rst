@@ -1,4 +1,20 @@
-4.0.0 (2026-05-25)
+v4.0.1 (UNRELEASED)
+===================
+
+- Fix ``lookup()`` returning ``None`` for an unknown episode guid.
+
+- Fix ``lookup()`` for feeds without ``<itunes:author>``.
+
+- Fix ``lookup()`` and ``get_images()`` for redirected feeds.
+
+- Improve error handling for invalid feeds.
+
+- Add support for Python 3.15.
+
+- Update build environment.
+
+
+v4.0.0 (2026-05-25)
 ===================
 
 - Require Mopidy >= 4.0.0.
