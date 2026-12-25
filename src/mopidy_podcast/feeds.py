@@ -10,13 +10,14 @@ from mopidy import models
 from . import Extension
 
 
-def parse(source):
+def parse(source, url=None):
     if isinstance(source, Path):
         source = str(source)
-    if isinstance(source, str):
-        url = uritools.uricompose("file", "", source)
-    else:
-        url = source.geturl()
+    if url is None:
+        if isinstance(source, str):
+            url = uritools.uricompose("file", "", source)
+        else:
+            url = source.geturl()
     root = ElementTree.parse(source).getroot()
     if root.tag == "rss":
         return RssFeed(url, root)

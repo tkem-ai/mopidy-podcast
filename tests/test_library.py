@@ -1,6 +1,9 @@
+from io import BytesIO
+from unittest import mock
+
 import pytest
 
-from mopidy_podcast import feeds
+from mopidy_podcast import Extension, feeds
 
 
 def test_root_directory(library):
@@ -65,6 +68,32 @@ def test_lookup_error(library, uri, expected):
 def test_lookup_unknown_guid(library, filename, abspath):
     feed = feeds.parse(abspath(filename))
     assert library.lookup(feed.uri + "#unknown") == []
+
+
+def test_redirected_feed(request, monkeypatch, testpath):
+    # feed and episode URIs must match the requested URL, see issue #74
+    class Response(BytesIO):
+        def geturl(self):
+            return "http://example.com/new.xml"
+
+    opener = mock.Mock()
+    opener.open.return_value = Response((testpath / "rssfeed.xml").read_bytes())
+    monkeypatch.setattr(Extension, "get_url_opener", lambda config: opener)
+    library = request.getfixturevalue("library")
+
+    uri = "podcast+http://example.com/old.xml"
+    refs = library.browse(uri)
+    assert refs
+    assert all(ref.uri.startswith(uri + "#") for ref in refs)
+    tracks = library.lookup(uri)
+    assert {t.uri for t in tracks} == {ref.uri for ref in refs}
+    assert {t.album.uri for t in tracks} == {uri}
+    for track in tracks:
+        assert library.lookup(track.uri) == [track]
+    images = library.get_images([uri, tracks[0].uri])
+    assert images[uri]
+    assert images[tracks[0].uri]
+    opener.open.assert_called_once_with("http://example.com/old.xml", timeout=10)
 
 
 @pytest.mark.parametrize("filename", ["rssfeed.xml"])

@@ -29,7 +29,7 @@ class PodcastFeedCache(cachetools.TTLCache):
             raise KeyError(uri)
         f = self.__opener.open(feedurl, timeout=self.__timeout)
         with contextlib.closing(f) as source:
-            feed = feeds.parse(source)
+            feed = feeds.parse(source, feedurl)
         # do not cache local URIs so updates are available immediately
         if not feedurl.startswith("file:"):
             self[uri] = feed
