@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Mopidy-Podcast"
+dynamic = ["version"]
 description = "Mopidy extension for browsing and playing podcasts"
 authors = [
     {name = "Thomas Kemmer", email = "tkemmer@computer.org"}
@@ -23,6 +24,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Multimedia :: Sound/Audio :: Players",
 ]
 dependencies = [
@@ -31,7 +33,6 @@ dependencies = [
     "pykka >= 4.1",
     "uritools >= 4.0.3",
 ]
-dynamic = ["version"]
 
 [project.entry-points."mopidy.ext"]
 podcast = "mopidy_podcast:Extension"
@@ -57,7 +58,12 @@ where = ["src"]
 version = {attr = "mopidy_podcast.__version__"}
 
 [tool.pyright]
+include = ["src", "tests"]
 typeCheckingMode = "standard"
-#reportFunctionMemberAccess = false
-#reportOptionalContextManager = false
-#reportOptionalMemberAccess = false
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.ruff.lint]
+ignore = ["BLE001", "RUF012", "S110"]
+
+[tool.pytest.ini_options]
+filterwarnings = ["error:::mopidy_podcast"]
