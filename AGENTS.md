@@ -21,9 +21,11 @@ tox -e pyright                               # not in envlist yet: still fails
 Installing Mopidy builds PyGObject, which needs the GObject introspection and cairo
 headers (`libgirepository-2.0-dev`, `libcairo2-dev`, `pkg-config` on Debian/Ubuntu).
 Alternatively, install the distribution's `python3-gi` and `python3-cairo` and run
-tox with `VIRTUALENV_SYSTEM_SITE_PACKAGES=true` on a system Python ≥ 3.13.
-CI (GitHub Actions on `tkem/mopidy-podcast`, every push) runs CPython 3.13 and 3.14
-inside the `ghcr.io/mopidy/ci` container; without `gh`, check runs via
+tox with `VIRTUALENV_SYSTEM_SITE_PACKAGES=true` on a system Python ≥ 3.13; the
+`system_site_packages` setting in `tox.ini` stays commented out.
+CI (GitHub Actions on `tkem/mopidy-podcast`, every push) installs CPython 3.13, 3.14
+and 3.15 with uv inside the `ghcr.io/mopidy/ci` container and runs each `tox`
+environment as its own job; without `gh`, check runs via
 `https://api.github.com/repos/tkem/mopidy-podcast/actions/runs?branch=<branch>`.
 Coverage is reported to Codecov and is not complete; see `.github/copilot-review.md`.
 
@@ -38,7 +40,7 @@ Coverage is reported to Codecov and is not complete; see `.github/copilot-review
   internals private and expose behavior through the Mopidy provider API only.
 - Log with `logger.error("... %s", arg)`, never f-strings, and never raise from
   `browse()`, `lookup()`, `get_images()` or `translate_uri()`: Mopidy clients expect
-  an empty result instead (see the `FIXME` comments).
+  an empty result instead.
 - Docs (`docs/index.rst`): wrap prose at column 70, two spaces after a sentence,
   `confval` entries for every setting in `ext.conf`. Keep `README.rst` in sync.
 
@@ -51,6 +53,8 @@ Coverage is reported to Codecov and is not complete; see `.github/copilot-review
 - `PodcastFeedCache` is a `cachetools.TTLCache` whose `__missing__` downloads and
   parses a feed; `file:` feeds are returned but not stored so local edits show up
   immediately. It is shared with the provider actors via `pykka_traversable`.
+- `feed.uri` and episode URIs are built from the requested URL, not from the one after
+  HTTP redirects, so they match the cache key and the URIs clients look up (issue #74).
 - `feeds.parse()` dispatches on the XML root tag (`rss` or `opml`); RSS items without
   an `<enclosure url=...>` are skipped, episodes are sorted by `pubDate`.
 - `PodcastLibraryProvider.lookup()` keeps the tracks of the last looked-up feed so
@@ -63,7 +67,8 @@ Coverage is reported to Codecov and is not complete; see `.github/copilot-review
 
 - New behavior needs tests under `tests/`; user-visible changes need docs in
   `docs/index.rst`. Feeds are parsed from inline XML (`test_rss.py`, `test_opml.py`)
-  or from `tests/*.xml`; tests never touch the network.
+  or from `tests/*.xml`; tests never touch the network: for remote feeds, replace
+  `Extension.get_url_opener` with a mock (see `test_redirected_feed`).
 - Provider tests build a real `PodcastBackend` from the `config` fixture with a mock
   `audio`; assert results against what `feeds.parse()` returns for the same file.
 
@@ -78,5 +83,7 @@ Coverage is reported to Codecov and is not complete; see `.github/copilot-review
 - PRs target `develop` and reference an open issue (except trivial fixes), in
   separate commits:
   `Fix #123: ...`, `Tests for #123: ...`, `Docs for #123: ...`.
+- Commit as `Thomas Kemmer <tkemmer@computer.org>` (`git commit --author`); credit
+  Claude only in a `Co-Authored-By:` trailer.
 - Run `tox -p auto` before pushing. Update this file in the same PR that changes a
   convention, and keep it under 100 lines.
