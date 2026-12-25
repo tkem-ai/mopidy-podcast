@@ -1,3 +1,5 @@
+from io import StringIO
+
 import pytest
 from mopidy import models
 
@@ -45,14 +47,13 @@ XML = """<?xml version="1.0" encoding="UTF-8"?>
 </rss>"""
 
 
+class StringSource(StringIO):
+    def geturl(self):
+        return "http://www.example.com/everything.xml"
+
+
 @pytest.fixture
 def rss():
-    from io import StringIO
-
-    class StringSource(StringIO):
-        def geturl(self):
-            return "http://www.example.com/everything.xml"
-
     return feeds.parse(StringSource(XML))
 
 
@@ -118,6 +119,17 @@ def test_items(rss, items):
 def test_tracks(rss, tracks):
     assert list(rss.tracks(newest_first=True)) == tracks
     assert list(rss.tracks(newest_first=False)) == list(reversed(tracks))
+
+
+def test_tracks_without_channel_author():
+    xml = XML.replace("<itunes:author>John Doe</itunes:author>\n", "")
+    tracks = list(feeds.parse(StringSource(xml)).tracks(newest_first=True))
+    assert [t.album.artists for t in tracks] == [frozenset()] * 3
+    assert [t.artists for t in tracks] == [
+        frozenset(),
+        frozenset([models.Artist(name="Jane Doe")]),
+        frozenset([models.Artist(name="Various")]),
+    ]
 
 
 def test_images(rss):

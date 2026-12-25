@@ -134,9 +134,9 @@ class RssFeed(PodcastFeed):
     def __artists(cls, etree):
         elem = etree.find(cls.ITUNES_PREFIX + "author")
         if elem is not None and elem.text:
-            return [models.Artist(name=elem.text)]
+            return frozenset([models.Artist(name=elem.text)])
         else:
-            return None
+            return frozenset()
 
     @classmethod
     def __date(cls, etree):
