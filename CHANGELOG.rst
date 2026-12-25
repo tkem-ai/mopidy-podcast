@@ -1,4 +1,4 @@
-v4.0.1 (UNRELEASED)
+v4.0.1 (2026-12-26)
 ===================
 
 - Fix ``lookup()`` returning ``None`` for an unknown episode guid.
